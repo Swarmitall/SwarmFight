@@ -1,0 +1,16 @@
+[Info]
+name = "Rikuto"
+displayname = "Rikuto"
+versiondate = 12,21,2026
+mugenversion = 1.1
+author = "SwarmFight"
+localcoord = 320, 240
+pal.defaults = 1
+
+[Files]
+cmd      = Rikuto.cmd
+cns      = Rikuto.cns
+st       = Rikuto.cns
+stcommon = common1.cns
+sprite   = Rikuto.sff
+anim     = Rikuto.air
