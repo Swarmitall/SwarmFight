@@ -33,4 +33,4 @@ The character files are generated. Change `tools/make_rikuto.py` (art, hitboxes)
 
 ## Status
 
-Early version. The files have been checked by script but not yet played in the engine.
+Rikuto has been run in Ikemen GO 1.0.0 (Linux build) against Kung Fu Man, both as a CPU fighter and with keyboard input. The Windows installer has not been run yet.

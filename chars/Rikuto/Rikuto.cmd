@@ -177,3 +177,72 @@ triggerall = command != "holddown"
 triggerall = statetype != A
 trigger1 = ctrl
 trigger2 = (stateno = 200 || stateno = 230) && movecontact
+
+[State -1, cpu super]
+type = ChangeState
+value = 3000
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = p2bodydist x = [30, 200]
+triggerall = power >= 1000
+trigger1 = random < 60 * AILevel / 8
+
+[State -1, cpu blast]
+type = ChangeState
+value = 1000
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = p2bodydist x > 80
+triggerall = NumProj = 0
+trigger1 = random < 30 * AILevel / 8
+
+[State -1, cpu punch]
+type = ChangeState
+value = 200
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = p2bodydist x < 30
+trigger1 = random < 90 * AILevel / 8
+
+[State -1, cpu kick]
+type = ChangeState
+value = 230
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = p2bodydist x < 35
+trigger1 = random < 70 * AILevel / 8
+
+[State -1, cpu heavy kick]
+type = ChangeState
+value = 240
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = p2bodydist x < 40
+trigger1 = random < 45 * AILevel / 8
+
+[State -1, cpu uppercut]
+type = ChangeState
+value = 210
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = p2bodydist x < 25
+trigger1 = random < 60 * AILevel / 8
+
+[State -1, cpu sweep]
+type = ChangeState
+value = 430
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = p2bodydist x < 40
+trigger1 = random < 35 * AILevel / 8
+
+[State -1, cpu chain kick]
+type = ChangeState
+value = 230
+triggerall = AILevel > 0 && movecontact && stateno = 200
+trigger1 = random < 100 * AILevel / 8
+
+[State -1, cpu chain heavy]
+type = ChangeState
+value = 240
+triggerall = AILevel > 0 && movecontact && stateno = 230
+trigger1 = random < 100 * AILevel / 8
+
+[State -1, cpu chain blast]
+type = ChangeState
+value = 1000
+triggerall = AILevel > 0 && movecontact && stateno = 240
+trigger1 = random < 100 * AILevel / 8

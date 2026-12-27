@@ -263,6 +263,11 @@ for i in range(4):
 for i, r in enumerate((14, 22, 28)):
     add(1006, i, burst(r, i < 2))
 
+# standard get-hit sprite numbers that the engine's shared animations expect
+for group, pose in ((5000, "hithigh"), (5010, "hitlow")):
+    for number in (0, 10, 20):
+        add(group, number, fighter(POSES[pose])[0])
+
 # portraits
 face, _ = fighter(POSES["idle0"])
 fx, fy = pt(POSES["idle0"]["head"])

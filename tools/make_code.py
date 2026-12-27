@@ -266,6 +266,27 @@ triggerall = statetype != A
 trigger1 = ctrl
 trigger2 = (stateno = 200 || stateno = 230) && movecontact
 """)
+    # CPU behaviour: only used when the computer controls Rikuto
+    def ai(label, value, near, chance, extra=""):
+        lines = f"""
+triggerall = AILevel > 0 && roundstate = 2 && statetype != A && ctrl
+triggerall = {near}
+{extra}
+trigger1 = random < {chance} * AILevel / 8
+"""
+        return change("cpu " + label, value, "\n".join(l for l in lines.splitlines() if l))
+    s += ai("super", 3000, "p2bodydist x = [30, 200]", 60, "triggerall = power >= 1000")
+    s += ai("blast", 1000, "p2bodydist x > 80", 30, "triggerall = NumProj = 0")
+    s += ai("punch", 200, "p2bodydist x < 30", 90)
+    s += ai("kick", 230, "p2bodydist x < 35", 70)
+    s += ai("heavy kick", 240, "p2bodydist x < 40", 45)
+    s += ai("uppercut", 210, "p2bodydist x < 25", 60)
+    s += ai("sweep", 430, "p2bodydist x < 40", 35)
+    for label, frm, to in (("chain kick", 200, 230), ("chain heavy", 230, 240), ("chain blast", 240, 1000)):
+        s += change("cpu " + label, to, f"""
+triggerall = AILevel > 0 && movecontact && stateno = {frm}
+trigger1 = random < 100 * AILevel / 8
+""")
     return s
 
 OUT.mkdir(parents=True, exist_ok=True)
