@@ -10,6 +10,10 @@ An original pixel-art fighter for [Ikemen GO](https://github.com/ikemen-engine/I
 
 By hand: copy the folders in `chars` and the files in `stages` into the same folders of your Ikemen GO. In `data/select.def`, add a line like `Rikuto, stages/SunsetShrine.def` for each fighter under `[Characters]`.
 
+## Update
+
+Double-click `update.bat`. It downloads the newest version into this folder, adds it to the game and starts it. Your Ikemen GO download is kept. Files you changed in this folder that also exist in the repo are overwritten.
+
 ## Fighters
 
 | Name | Style | Ranged attack colour |

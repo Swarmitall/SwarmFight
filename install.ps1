@@ -17,7 +17,7 @@ if (-not $exe) {
     if (-not $asset) { throw 'No Windows download found. Get it by hand: https://github.com/ikemen-engine/Ikemen-GO/releases' }
     $zip = Join-Path $root $asset.name
     Write-Host "Downloading $($asset.name) (this can take a few minutes)..."
-    Invoke-WebRequest $asset.browser_download_url -OutFile $zip
+    Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
     Write-Host 'Unzipping...'
     Expand-Archive $zip -DestinationPath $game -Force
     Remove-Item $zip
@@ -27,7 +27,8 @@ if (-not $exe) {
 $base = $exe.DirectoryName
 
 Write-Host 'Adding the SwarmFight fighters and stage...'
-$fighters = 'Rikuto', 'Shiori', 'Gantetsu', 'Hayate', 'Vorrak'
+$order = 'Rikuto', 'Shiori', 'Gantetsu', 'Hayate', 'Vorrak'
+$fighters = @($order) + @(Get-ChildItem (Join-Path $root 'chars') -Directory | ForEach-Object { $_.Name } | Where-Object { $order -notcontains $_ })
 foreach ($name in $fighters) {
     $chars = Join-Path $base "chars\$name"
     New-Item -ItemType Directory -Force $chars | Out-Null
