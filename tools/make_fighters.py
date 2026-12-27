@@ -1,25 +1,39 @@
 #!/usr/bin/env python3
-"""Draws Rikuto's pixel sprites and writes Rikuto.sff + Rikuto.air. Needs Pillow."""
+"""Draws every fighter's pixel sprites and writes their .sff + .air files. Needs Pillow."""
 import math, struct
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parent.parent / "chars" / "Rikuto"
-W, H, AX, AY = 240, 180, 120, 150
+from roster import ROSTER
+
+CHARS = Path(__file__).resolve().parent.parent / "chars"
+W, H, AX, AY = 320, 240, 160, 200
 
 COLORS = [(255,0,255),(24,16,32),(242,190,150),(198,132,108),(150,32,52),(212,64,72),
           (236,92,44),(166,50,40),(52,48,98),(34,30,66),(244,244,250),(70,60,66),
           (255,140,34),(255,208,60),(255,250,220),(255,207,63),(170,170,190)]
 T,INK,SKIN,SKIN2,HAIR,HAIR2,GI,GI2,PANT,PANT2,WHITE,SHOE,ORANGE,YELLOW,CORE,GOLD,GREY = range(17)
+LIGHT, DARK = 32, 64          # palette offsets for the rim light and shadow copies
+S, BULK, STYLE = 1.0, 1.0, "spiky"
+
+def use(cfg):
+    """Switch palette and body shape to one fighter."""
+    global COLORS, S, BULK, STYLE
+    S, BULK, STYLE = cfg["scale"], cfg["bulk"], cfg["style"]
+    c = cfg["colors"]
+    skin = cfg.get("skin", [(242,190,150),(198,132,108)])
+    grey = tuple(v * 7 // 10 for v in c[6])
+    COLORS = [(255,0,255),(24,16,32),*skin,*c[:11],c[11],grey]
 
 def layer():
     im = Image.new("P", (W, H), T)
     return im, ImageDraw.Draw(im)
 
-def pt(p): return (AX + p[0], AY + p[1])
+def pt(p): return (AX + p[0]*S, AY + p[1]*S)
 
 def limb(d, pts, color, width):
     q = [pt(p) for p in pts]
+    width = max(1, round(width * S * (BULK if width >= 7 else 1)))
     d.line(q, fill=color, width=width)
     r = (width - 1) / 2
     for x, y in q:
@@ -27,6 +41,7 @@ def limb(d, pts, color, width):
 
 def dot(d, p, r, color):
     x, y = pt(p)
+    r *= S
     d.ellipse([x-r, y-r, x+r, y+r], fill=color)
 
 def poly(d, c, pts, color):
@@ -68,22 +83,69 @@ def arm(dst, sh, el, hand, back):
 
 def head(dst, c, tail, hurt):
     def f(d):
-        poly(d, c, [(-9,-2),(-20,-10),(-11,-11),(-16,-23),(-5,-16),(0,-27),(5,-16),
-                    (15,-22),(12,-11),(20,-9),(10,-5),(-6,4)], HAIR)
+        def box(x0, y0, x1, y1, color):
+            d.rectangle([pt((c[0]+x0, c[1]+y0)), pt((c[0]+x1, c[1]+y1))], fill=color)
+        def face_line(x0, y0, x1, y1, color):
+            d.line([pt((c[0]+x0, c[1]+y0)), pt((c[0]+x1, c[1]+y1))], fill=color, width=max(1, round(S)))
+        if STYLE == "golem":
+            poly(d, c, [(-6,-6),(-18,-14),(-24,-28),(-13,-21),(-4,-12)], HAIR)
+            poly(d, c, [(2,-10),(6,-22),(17,-30),(13,-18),(10,-6)], HAIR)
+            poly(d, c, [(-11,-7),(-5,-12),(8,-11),(13,-3),(12,7),(5,12),(-8,10),(-12,2)], SKIN)
+            poly(d, c, [(-2,-4),(13,-5),(12,1),(-1,0)], INK)
+            box(3, -3, 11, -1, CORE if not hurt else HAIR)
+            face_line(2, 6, 11, 5, HAIR2)
+            face_line(-6, -9, -2, 2, HAIR2)
+            return
+        if STYLE == "spiky":
+            poly(d, c, [(-9,-2),(-20,-10),(-11,-11),(-16,-23),(-5,-16),(0,-27),(5,-16),
+                        (15,-22),(12,-11),(20,-9),(10,-5),(-6,4)], HAIR)
+        elif STYLE == "ponytail":
+            poly(d, c, [(-6,-8),(-18,-12),(-27,-2+tail),(-30,14+tail),(-24,28-tail),(-18,12),(-16,2),(-8,2)], HAIR)
+        elif STYLE == "storm":
+            poly(d, c, [(-8,2),(-30,-2+tail),(-17,-8),(-31,-18-tail),(-12,-15),(-18,-28),
+                        (0,-17),(14,-20),(10,-8),(-4,0)], HAIR)
         dot(d, c, 10, SKIN)
-        poly(d, c, [(-10,3),(-12,-6),(-6,-13),(4,-15),(12,-9),(9,-6),(2,-8),(-4,-4)], HAIR)
-        poly(d, c, [(-6,-13),(0,-19),(3,-14),(-2,-11)], HAIR2)
-        limb(d, [(c[0]-10, c[1]-5), (c[0]+10, c[1]-5)], WHITE, 3)
-        limb(d, [(c[0]-10, c[1]-5), (c[0]-18, c[1]-2+tail), (c[0]-27, c[1]-1-tail)], WHITE, 3)
-        x, y = pt(c)
+        if STYLE == "spiky":
+            poly(d, c, [(-10,3),(-12,-6),(-6,-13),(4,-15),(12,-9),(9,-6),(2,-8),(-4,-4)], HAIR)
+            poly(d, c, [(-6,-13),(0,-19),(3,-14),(-2,-11)], HAIR2)
+            limb(d, [(c[0]-10, c[1]-5), (c[0]+10, c[1]-5)], WHITE, 3)
+            limb(d, [(c[0]-10, c[1]-5), (c[0]-18, c[1]-2+tail), (c[0]-27, c[1]-1-tail)], WHITE, 3)
+        elif STYLE == "ponytail":
+            poly(d, c, [(-11,5),(-13,-6),(-7,-13),(3,-15),(11,-10),(13,-1),(9,-5),(5,-2),(1,-8),(-4,-3),(-5,6)], HAIR)
+            poly(d, c, [(-5,-13),(2,-14),(4,-11),(-3,-9)], HAIR2)
+            dot(d, (c[0]-10, c[1]-9), 3, GOLD)
+        elif STYLE == "storm":
+            poly(d, c, [(-11,2),(-12,-7),(-5,-14),(8,-14),(16,-8),(8,-7),(10,-2),(3,-6),(-4,-3)], HAIR)
+            poly(d, c, [(-4,-12),(6,-13),(12,-9),(2,-10)], HAIR2)
+            limb(d, [(c[0]-8, c[1]+9), (c[0]+8, c[1]+9)], GOLD, 5)
+            limb(d, [(c[0]-8, c[1]+9), (c[0]-20, c[1]+8+tail), (c[0]-30, c[1]+11-tail)], GOLD, 4)
+        elif STYLE == "bruiser":
+            poly(d, c, [(-11,-3),(-10,-13),(9,-14),(12,-7),(2,-8),(-4,-6),(-6,2),(-9,3)], HAIR)
+            poly(d, c, [(-6,5),(2,7),(10,4),(9,11),(2,14),(-5,11)], HAIR)
+            face_line(-6,-12,7,-12, HAIR2)
         if hurt:
-            d.line([x+2, y-1, x+7, y], fill=INK)
-            d.rectangle([x+3, y+5, x+6, y+7], fill=INK)
+            face_line(2,-1,7,0, INK)
+            box(3,5,6,7, INK)
         else:
-            d.line([x+2, y-2, x+8, y-1], fill=INK)
-            d.rectangle([x+4, y, x+5, y+2], fill=INK)
-            d.line([x+4, y+6, x+7, y+6], fill=SKIN2)
+            face_line(2,-2,8,-1, INK)
+            box(4,0,5,2, INK)
+            face_line(4,6,7,6, SKIN2)
     part(dst, f)
+
+SHADED = (SKIN, HAIR, GI, PANT, PANT2, WHITE, SHOE)
+
+def shade(im):
+    """Anime-style two-tone: light from the upper right, shadow on the lower left."""
+    src = im.copy().load()
+    px = im.load()
+    box = im.point(lambda v: 255 if v != T else 0, "L").getbbox()
+    edge = lambda x, y: not (0 <= x < W and 0 <= y < H) or src[x, y] in (T, INK)
+    for y in range(box[1], box[3]):
+        for x in range(box[0], box[2]):
+            v = src[x, y]
+            if v not in SHADED: continue
+            if edge(x+2, y-2): px[x, y] = v + LIGHT
+            elif edge(x-3, y+2): px[x, y] = v + DARK
 
 def fighter(p):
     im = Image.new("P", (W, H), T)
@@ -97,9 +159,24 @@ def fighter(p):
         limb(d, [(ch[0]+1, ch[1]-4), ((hip[0]+ch[0])/2+3, (hip[1]+ch[1])/2)], SKIN, 4)
         limb(d, [(hip[0]-8, hip[1]-1), (hip[0]+8, hip[1]-1)], GOLD, 5)
     part(im, torso)
+    if STYLE == "golem":
+        for dx, dy, h in ((-14,2,17),(-6,-4,13),(-17,12,11)):
+            part(im, lambda d, dx=dx, dy=dy, h=h: d.polygon([pt((ch[0]+dx-5, ch[1]+dy)), pt((ch[0]+dx-8, ch[1]+dy-h)),
+                                                          pt((ch[0]+dx+4, ch[1]+dy-3))], fill=HAIR))
+        part(im, lambda d: limb(d, [(ch[0]+3, ch[1]+2), (ch[0]-2, ch[1]+9), ((hip[0]+ch[0])/2+4, (hip[1]+ch[1])/2+4)], HAIR2, 3))
+    if STYLE == "bruiser":
+        part(im, lambda d: dot(d, (ch[0]-7, ch[1]-1), 8, PANT))
     leg(im, (hip[0]+4, hip[1]), *p["lf"], False)
     head(im, hd, p.get("tail", 0), p.get("hurt", False))
     arm(im, sh_f, *p["af"], False)
+    if STYLE == "golem":
+        part(im, lambda d: d.polygon([pt((sh_f[0]-9, sh_f[1]+4)), pt((sh_f[0]-4, sh_f[1]-13)), pt((sh_f[0]+2, sh_f[1]-4)),
+                                      pt((sh_f[0]+10, sh_f[1]-9)), pt((sh_f[0]+8, sh_f[1]+6))], fill=HAIR))
+    if STYLE == "ponytail":
+        hand = p["af"][1]
+        part(im, lambda d: d.polygon([pt((hand[0], hand[1]-3)), pt((hand[0]+27, hand[1]-20)),
+                                      pt((hand[0]+5, hand[1]+2))], fill=CORE))
+    shade(im)
     body = im.point(lambda v: 255 if v != T else 0, "L").getbbox()
     if p.get("aura"):
         d = ImageDraw.Draw(im)
@@ -220,121 +297,139 @@ for base, pose, rec in ((5000,"hithigh",5005), (5010,"hitlow",5015), (5020,"hitc
 LOOP_LAST = set()
 NO_HURT = {5080,5081,5090,5100,5101,5110,5120,5150,5170}
 
-sprites = []   # (group, number, image, axisx, axisy)
+def build(who, cfg):
+    use(cfg)
+    sprites = []   # (group, number, image, axisx, axisy)
 
-def add(group, number, im):
-    box = im.point(lambda v: 255 if v != T else 0, "L").getbbox()
-    sprites.append((group, number, im.crop(box), AX - box[0], AY - box[1]))
+    def add(group, number, im):
+        box = im.point(lambda v: 255 if v != T else 0, "L").getbbox()
+        sprites.append((group, number, im.crop(box), AX - box[0], AY - box[1]))
 
-# fighter poses: group 1, one image per pose
-index, boxes = {}, {}
-for n, (name, pose) in enumerate(POSES.items()):
-    im, body = fighter(pose)
-    index[name] = n
-    # sprite 0,0 must come first in the file
-    add(0 if n == 0 else 1, n, im)
-    index[name] = (0 if n == 0 else 1, n)
-    boxes[name] = (body[0]-AX+3, body[1]-AY+6, body[2]-AX-3, body[3]-AY)
+    # fighter poses: group 1, one image per pose
+    index, boxes = {}, {}
+    for n, (name, pose) in enumerate(POSES.items()):
+        im, body = fighter(pose)
+        index[name] = n
+        # sprite 0,0 must come first in the file
+        add(0 if n == 0 else 1, n, im)
+        index[name] = (0 if n == 0 else 1, n)
+        boxes[name] = (body[0]-AX+3, body[1]-AY+6, body[2]-AX-3, body[3]-AY)
 
-def fireball(r, phase, tail=True):
-    im, d = layer()
-    if tail:
-        for k, (dy, ln) in enumerate(((-0.6,2.2),(0,3.0),(0.6,2.2))):
-            wob = ((phase+k) % 3 - 1) * 2
-            d.polygon([pt((0, dy*r - r*.45)), pt((-r*ln - wob*2, dy*r + wob)), pt((0, dy*r + r*.45))], fill=ORANGE)
-    dot(d, (0,0), r + phase % 2, ORANGE); dot(d, (2,0), r*.7, YELLOW); dot(d, (3,0), r*.38 + phase % 2, CORE)
-    return im
+    def fireball(r, phase, tail=True):
+        im, d = layer()
+        if tail:
+            for k, (dy, ln) in enumerate(((-0.6,2.2),(0,3.0),(0.6,2.2))):
+                wob = ((phase+k) % 3 - 1) * 2
+                d.polygon([pt((0, dy*r - r*.45)), pt((-r*ln - wob*2, dy*r + wob)), pt((0, dy*r + r*.45))], fill=ORANGE)
+        dot(d, (0,0), r + phase % 2, ORANGE); dot(d, (2,0), r*.7, YELLOW); dot(d, (3,0), r*.38 + phase % 2, CORE)
+        return im
 
-def burst(r, inner):
-    im, d = layer()
-    pts = []
-    for i in range(16):
-        rr = r if i % 2 == 0 else r*.55
-        a = i * math.pi / 8
-        pts.append(pt((rr*math.cos(a), rr*math.sin(a))))
-    d.polygon(pts, fill=ORANGE)
-    dot(d, (0,0), r*.45, YELLOW)
-    if inner: dot(d, (0,0), r*.22, CORE)
-    return im
+    def burst(r, inner):
+        im, d = layer()
+        pts = []
+        for i in range(16):
+            rr = r if i % 2 == 0 else r*.55
+            a = i * math.pi / 8
+            pts.append(pt((rr*math.cos(a), rr*math.sin(a))))
+        d.polygon(pts, fill=ORANGE)
+        dot(d, (0,0), r*.45, YELLOW)
+        if inner: dot(d, (0,0), r*.22, CORE)
+        return im
 
-for i in range(4):
-    add(1005, i, fireball(11, i))
-    add(3005, i, fireball(28, i))
-for i, r in enumerate((14, 22, 28)):
-    add(1006, i, burst(r, i < 2))
+    for i in range(4):
+        add(1005, i, fireball(11, i))
+        add(3005, i, fireball(28, i))
+    for i, r in enumerate((14, 22, 28)):
+        add(1006, i, burst(r, i < 2))
 
-# standard get-hit sprite numbers that the engine's shared animations expect
-for group, pose in ((5000, "hithigh"), (5010, "hitlow")):
-    for number in (0, 10, 20):
-        add(group, number, fighter(POSES[pose])[0])
+    # standard get-hit sprite numbers that the engine's shared animations expect
+    for group, pose in ((5000, "hithigh"), (5010, "hitlow")):
+        for number in (0, 10, 20):
+            add(group, number, fighter(POSES[pose])[0])
 
-# portraits
-face, _ = fighter(POSES["idle0"])
-fx, fy = pt(POSES["idle0"]["head"])
-small = face.crop((fx-13, fy-16, fx+12, fy+9))
-big = face.crop((fx-30, fy-30, fx+30, fy+40)).resize((120, 140), Image.NEAREST)
-for num, im in ((0, small), (1, big)):
-    bg = Image.new("P", im.size, PANT2)
-    bg.paste(im, (0,0), im.point(lambda v: 255 if v != T else 0, "L"))
-    sprites.append((9000, num, bg, 0, 0))
+    # portraits
+    face, _ = fighter(POSES["idle0"])
+    fx, fy = (int(v) for v in pt(POSES["idle0"]["head"]))
+    k = lambda v: int(v * S)
+    small = face.crop((fx-k(13), fy-k(17), fx+k(13), fy+k(9))).resize((25, 25), Image.NEAREST)
+    big = face.crop((fx-k(30), fy-k(32), fx+k(30), fy+k(38))).resize((120, 140), Image.NEAREST)
+    for num, im in ((0, small), (1, big)):
+        bg = Image.new("P", im.size, PANT2 + DARK)
+        d = ImageDraw.Draw(bg)
+        w, h = im.size
+        for n, color in enumerate((ORANGE, YELLOW)):       # slash of aura colour behind the face
+            o = n * w // 5
+            d.polygon([(w//5+o, h), (w*7//10+o, 0), (w*7//10+o+w//8, 0), (w//5+o+w//8, h)], fill=color)
+        bg.paste(im, (0,0), im.point(lambda v: 255 if v != T else 0, "L"))
+        d.rectangle([0, 0, w-1, h-1], outline=ORANGE)
+        sprites.append((9000, num, bg, 0, 0))
 
-def palette_bytes():
-    flat = [c for rgb in COLORS for c in rgb]
-    return bytes(flat + [0] * (768 - len(flat)))
+    def palette_bytes():
+        pal = [(0,0,0)] * 256
+        for i, rgb in enumerate(COLORS):
+            pal[i] = rgb
+            pal[i+LIGHT] = tuple(v + (255-v) * 35 // 100 for v in rgb)
+            pal[i+DARK] = tuple(v * 62 // 100 for v in rgb)
+        return bytes(c for rgb in pal for c in rgb)
 
-def pcx(im, with_palette):
-    w, h = im.size
-    bpl = w + (w & 1)
-    head = bytearray(128)
-    struct.pack_into("<BBBBHHHHHH", head, 0, 10, 5, 1, 8, 0, 0, w-1, h-1, 72, 72)
-    head[65] = 1
-    struct.pack_into("<HH", head, 66, bpl, 1)
-    px, out = im.tobytes(), bytearray()
-    for y in range(h):
-        row = px[y*w:(y+1)*w] + bytes(bpl - w)
-        i = 0
-        while i < bpl:
-            n = 1
-            while i+n < bpl and n < 63 and row[i+n] == row[i]: n += 1
-            if n > 1 or row[i] >= 0xC0: out.append(0xC0 | n)
-            out.append(row[i])
-            i += n
-    tail = b"\x0c" + palette_bytes() if with_palette else b""
-    return bytes(head) + bytes(out) + tail
+    def pcx(im, with_palette):
+        w, h = im.size
+        bpl = w + (w & 1)
+        head = bytearray(128)
+        struct.pack_into("<BBBBHHHHHH", head, 0, 10, 5, 1, 8, 0, 0, w-1, h-1, 72, 72)
+        head[65] = 1
+        struct.pack_into("<HH", head, 66, bpl, 1)
+        px, out = im.tobytes(), bytearray()
+        for y in range(h):
+            row = px[y*w:(y+1)*w] + bytes(bpl - w)
+            i = 0
+            while i < bpl:
+                n = 1
+                while i+n < bpl and n < 63 and row[i+n] == row[i]: n += 1
+                if n > 1 or row[i] >= 0xC0: out.append(0xC0 | n)
+                out.append(row[i])
+                i += n
+        tail = b"\x0c" + palette_bytes() if with_palette else b""
+        return bytes(head) + bytes(out) + tail
 
-def write_sff(path):
-    buf = bytearray(512)
-    buf[0:12] = b"ElecbyteSpr\x00"
-    buf[12:16] = bytes((0,1,0,1))
-    struct.pack_into("<IIII", buf, 16, len({s[0] for s in sprites}), len(sprites), 512, 32)
-    buf[32] = 1
-    for i, (group, number, im, ax, ay) in enumerate(sprites):
-        data = pcx(im, i == 0)
-        nxt = len(buf) + 32 + len(data)
-        sub = struct.pack("<IIhhHHHB", nxt, len(data), ax, ay, group, number, 0, 0 if i == 0 else 1)
-        buf += sub + bytes(32 - len(sub)) + data
-    path.write_bytes(buf)
+    def write_sff(path):
+        buf = bytearray(512)
+        buf[0:12] = b"ElecbyteSpr\x00"
+        buf[12:16] = bytes((0,1,0,1))
+        struct.pack_into("<IIII", buf, 16, len({s[0] for s in sprites}), len(sprites), 512, 32)
+        buf[32] = 1
+        for i, (group, number, im, ax, ay) in enumerate(sprites):
+            data = pcx(im, i == 0)
+            nxt = len(buf) + 32 + len(data)
+            sub = struct.pack("<IIhhHHHB", nxt, len(data), ax, ay, group, number, 0, 0 if i == 0 else 1)
+            buf += sub + bytes(32 - len(sub)) + data
+        path.write_bytes(buf)
 
-def write_air(path):
-    out = ["; generated by tools/make_rikuto.py"]
-    def box(kind, b): out.extend([f"{kind}: 1", f" {kind}[0] = {b[0]},{b[1]},{b[2]},{b[3]}"])
-    for num in sorted(A):
-        out.append(f"\n[Begin Action {num}]")
-        for pose, time, hit in A[num]:
-            if num not in NO_HURT: box("Clsn2", boxes[pose])
-            if hit: box("Clsn1", hit)
-            g, n = index[pose]
-            out.append(f"{g},{n}, 0,0, {time}")
-    for num, group, count, r in ((1005,1005,4,12), (3005,3005,4,29)):
-        out.append(f"\n[Begin Action {num}]")
-        for i in range(count):
-            box("Clsn2", (-r,-r,r,r)); box("Clsn1", (-r,-r,r,r))
-            out.append(f"{group},{i}, 0,0, 3")
-    out.append("\n[Begin Action 1006]")
-    out.extend(f"1006,{i}, 0,0, 4" for i in range(3))
-    path.write_text("\n".join(out) + "\n")
+    def write_air(path):
+        out = ["; generated by tools/make_rikuto.py"]
+        def box(kind, b): out.extend([f"{kind}: 1", f" {kind}[0] = {b[0]},{b[1]},{b[2]},{b[3]}"])
+        for num in sorted(A):
+            out.append(f"\n[Begin Action {num}]")
+            for pose, time, hit in A[num]:
+                if num not in NO_HURT: box("Clsn2", boxes[pose])
+                if hit: box("Clsn1", [round(v*S) for v in hit])
+                g, n = index[pose]
+                out.append(f"{g},{n}, 0,0, {time}")
+        for num, group, count, r in ((1005,1005,4,12), (3005,3005,4,29)):
+            out.append(f"\n[Begin Action {num}]")
+            for i in range(count):
+                b = round(r*S)
+                box("Clsn2", (-b,-b,b,b)); box("Clsn1", (-b,-b,b,b))
+                out.append(f"{group},{i}, 0,0, 3")
+        out.append("\n[Begin Action 1006]")
+        out.extend(f"1006,{i}, 0,0, 4" for i in range(3))
+        path.write_text("\n".join(out) + "\n")
+    out = CHARS / who
+    out.mkdir(parents=True, exist_ok=True)
+    write_sff(out / f"{who}.sff")
+    write_air(out / f"{who}.air")
+    print(who, len(sprites), "sprites,", len(A) + 3, "animations")
 
-OUT.mkdir(parents=True, exist_ok=True)
-write_sff(OUT / "Rikuto.sff")
-write_air(OUT / "Rikuto.air")
-print(len(sprites), "sprites,", len(A) + 3, "animations")
+if __name__ == "__main__":
+    for name, cfg in ROSTER.items():
+        build(name, cfg)

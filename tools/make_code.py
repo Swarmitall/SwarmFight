@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Writes Rikuto.def, Rikuto.cmd and Rikuto.cns from the move table below."""
+"""Writes every fighter's .def, .cmd and .cns from the move table below and roster.py."""
+import re
 from pathlib import Path
-OUT = Path(__file__).resolve().parent.parent / "chars" / "Rikuto"
+from roster import ROSTER
+
+CHARS = Path(__file__).resolve().parent.parent / "chars"
+CFG = {}
 
 DEF = """[Info]
 name = "Rikuto"
@@ -100,6 +104,7 @@ ctrl = 1
 
 def hit(num, damage, attr, ground="High", gvel="-4", avel="-1.5, -3", anim="Light",
         pause="8, 8", fall=False, guard="MA", sound="5, 0"):
+    damage = round(damage * CFG["power"])
     s = f"""
 [State {num}, hit]
 type = HitDef
@@ -126,6 +131,7 @@ guard.velocity = -5
     return s
 
 def projectile(num, anim, damage, speed, extra):
+    damage, scale = round(damage * CFG["power"]), CFG["scale"]
     return f"""
 [State {num}, fireball]
 type = Projectile
@@ -133,7 +139,7 @@ trigger1 = AnimElem = 3
 projanim = {anim}
 projhitanim = 1006
 projremanim = 1006
-offset = 34, -55
+offset = {round(34*scale)}, {round(-55*scale)}
 velocity = {speed}, 0
 projremovetime = 120
 attr = S, {'HP' if num == 3000 else 'SP'}
@@ -162,7 +168,7 @@ def states():
     s += state(430, 430, "C", extra=hit(430, 70, "C, NA", ground="Trip", gvel="-2, -3", avel="-2, -3", anim="Medium", fall=True, guard="L", sound="5, 2"))
     s += state(600, 600, "A", extra=hit(600, 50, "A, NA", guard="HA", sound="5, 1"))
     s += state(630, 630, "A", extra=hit(630, 75, "A, NA", gvel="-6", anim="Medium", guard="HA", sound="5, 2"))
-    s += state(1000, 1000, poweradd=60, extra=projectile(1000, 1005, 90, 5, "projhits = 1\npausetime = 8, 8"))
+    s += state(1000, 1000, poweradd=60, extra=projectile(1000, 1005, 90, CFG["blast"], "projhits = 1\npausetime = 8, 8"))
     pause = """
 [State 3000, superpause]
 type = SuperPause
@@ -171,7 +177,8 @@ time = 30
 movetime = 30
 poweradd = -1000
 """
-    s += state(3000, 3000, extra=pause + projectile(3000, 3005, 55, 6, "projhits = 5\nprojmisstime = 5\npausetime = 4, 4\nprojpriority = 3"))
+    s += state(3000, 3000, extra=pause + projectile(3000, 3005, round(275 / CFG["super_hits"]), 6,
+        f"projhits = {CFG['super_hits']}\nprojmisstime = 5\npausetime = 4, 4\nprojpriority = 3"))
     s += """
 ; win pose
 [Statedef 180]
@@ -289,8 +296,29 @@ trigger1 = random < 100 * AILevel / 8
 """)
     return s
 
-OUT.mkdir(parents=True, exist_ok=True)
-(OUT / "Rikuto.def").write_text(DEF)
-(OUT / "Rikuto.cns").write_text(CONSTANTS + states())
-(OUT / "Rikuto.cmd").write_text(commands())
-print("wrote def, cns, cmd")
+def fit(text, cfg):
+    """Scale the shared constants to one fighter's size, weight and speed."""
+    k, v = cfg["scale"], cfg["speed"]
+    def times(key, factor, digits=0):
+        nonlocal text
+        def repl(m):
+            nums = ", ".join(f"{round(float(n) * factor, digits):g}" for n in m.group(2).split(","))
+            return m.group(1) + nums
+        text, count = re.subn(rf"(?m)^({re.escape(key)} = )(.+)$", repl, text)
+        assert count == 1, key
+    for key in ("ground.back", "ground.front", "air.back", "air.front", "height", "head.pos", "mid.pos"):
+        times(key, k)
+    for key in ("walk.fwd", "walk.back", "run.fwd", "run.back", "jump.back", "jump.fwd"):
+        times(key, v, 2)
+    text, count = re.subn(r"(?m)^life = 1000$", f"life = {cfg['life']}", text)
+    assert count == 1
+    return text
+
+for name, cfg in ROSTER.items():
+    CFG = cfg
+    out = CHARS / name
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{name}.def").write_text(DEF.replace("Rikuto", name))
+    (out / f"{name}.cns").write_text(fit(CONSTANTS, cfg) + states())
+    (out / f"{name}.cmd").write_text(commands())
+    print("wrote", name)

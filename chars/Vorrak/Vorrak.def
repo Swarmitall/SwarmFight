@@ -1,0 +1,16 @@
+[Info]
+name = "Vorrak"
+displayname = "Vorrak"
+versiondate = 12,21,2026
+mugenversion = 1.1
+author = "SwarmFight"
+localcoord = 320, 240
+pal.defaults = 1
+
+[Files]
+cmd      = Vorrak.cmd
+cns      = Vorrak.cns
+st       = Vorrak.cns
+stcommon = common1.cns
+sprite   = Vorrak.sff
+anim     = Vorrak.air

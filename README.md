@@ -5,10 +5,22 @@ An original pixel-art fighter for [Ikemen GO](https://github.com/ikemen-engine/I
 ## Install on Windows
 
 1. Press **Code > Download ZIP** on this page and unzip it.
-2. Double-click `install.bat`. It downloads Ikemen GO from its official releases, adds Rikuto and starts the game.
+2. Double-click `install.bat`. It downloads Ikemen GO from its official releases, adds the fighters and stage, and starts the game.
 3. If Windows warns about the file, open `install.ps1` in Notepad to see what it does before you allow it.
 
-By hand: copy `chars/Rikuto` into your Ikemen GO `chars` folder, then add the line `Rikuto` under `[Characters]` in `data/select.def`.
+By hand: copy the folders in `chars` and the files in `stages` into the same folders of your Ikemen GO. In `data/select.def`, add a line like `Rikuto, stages/SunsetShrine.def` for each fighter under `[Characters]`.
+
+## Fighters
+
+| Name | Style | Ranged attack colour |
+| --- | --- | --- |
+| Rikuto | All-rounder | Orange |
+| Shiori | Quick, with an ice blade | Blue |
+| Gantetsu | Slow and heavy hitting | Green |
+| Hayate | Fastest, lightest hits | Yellow |
+| Vorrak | Giant crystal boss with the most life | Teal |
+
+Stage: Sunset Shrine.
 
 ## Controls (player 1, default keys)
 
@@ -20,8 +32,8 @@ Arrow keys move. Double-tap to dash. Hold back to block.
 | S | Uppercut |
 | Z | Light kick |
 | X | Heavy kick |
-| D, or down, down-forward, forward + A | Ember Blast |
-| C, or down, down-forward, forward + S | Inferno Super (1 power bar) |
+| D, or down, down-forward, forward + A | ranged blast |
+| C, or down, down-forward, forward + S | super (1 power bar) |
 
 Down + punch or kick gives a crouch jab or a sweep. Punch and kick also work in the air.
 
@@ -29,8 +41,8 @@ Combo to try: **A, Z, X, D** (press each as the last one hits).
 
 ## Editing
 
-The character files are generated. Change `tools/make_rikuto.py` (art, hitboxes) or `tools/make_code.py` (moves, damage), then run both with Python 3 (the art script needs Pillow).
+The files are generated. Change `tools/roster.py` (colours and stats), `tools/make_fighters.py` (art, hitboxes), `tools/make_code.py` (moves) or `tools/make_stage.py`, then run the `make_` scripts with Python 3 (the art scripts need Pillow).
 
 ## Status
 
-Rikuto has been run in Ikemen GO 1.0.0 (Linux build) against Kung Fu Man, both as a CPU fighter and with keyboard input. The Windows installer has not been run yet.
+Run in Ikemen GO 1.0.0 (Linux build). The Windows installer has not been run yet.

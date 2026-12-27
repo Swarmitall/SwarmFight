@@ -1,0 +1,16 @@
+[Info]
+name = "Shiori"
+displayname = "Shiori"
+versiondate = 12,21,2026
+mugenversion = 1.1
+author = "SwarmFight"
+localcoord = 320, 240
+pal.defaults = 1
+
+[Files]
+cmd      = Shiori.cmd
+cns      = Shiori.cns
+st       = Shiori.cns
+stcommon = common1.cns
+sprite   = Shiori.sff
+anim     = Shiori.air

@@ -1,4 +1,4 @@
-# Downloads Ikemen GO from its official GitHub releases and adds Rikuto to it.
+# Downloads Ikemen GO from its official GitHub releases and adds the SwarmFight fighters and stage.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -26,23 +26,35 @@ if (-not $exe) {
 }
 $base = $exe.DirectoryName
 
-Write-Host 'Adding Rikuto...'
-$chars = Join-Path $base 'chars\Rikuto'
-New-Item -ItemType Directory -Force $chars | Out-Null
-Copy-Item (Join-Path $root 'chars\Rikuto\*') $chars -Force
+Write-Host 'Adding the SwarmFight fighters and stage...'
+$fighters = 'Rikuto', 'Shiori', 'Gantetsu', 'Hayate', 'Vorrak'
+foreach ($name in $fighters) {
+    $chars = Join-Path $base "chars\$name"
+    New-Item -ItemType Directory -Force $chars | Out-Null
+    Copy-Item (Join-Path $root "chars\$name\*") $chars -Force
+}
+$stages = Join-Path $base 'stages'
+New-Item -ItemType Directory -Force $stages | Out-Null
+Copy-Item (Join-Path $root 'stages\*') $stages -Force
 
 $select = Join-Path $base 'data\select.def'
 if (-not (Test-Path $select)) { throw "Could not find $select" }
-$lines = @([IO.File]::ReadAllLines($select))
-if (-not ($lines -match '^\s*Rikuto\b')) {
-    $i = 0
-    while ($i -lt $lines.Count -and $lines[$i] -notmatch '^\s*\[Characters\]') { $i++ }
-    if ($i -ge $lines.Count) { throw 'select.def has no [Characters] section.' }
-    Copy-Item $select "$select.backup" -Force
-    $new = $lines[0..$i] + 'Rikuto'
-    if ($i + 1 -lt $lines.Count) { $new += $lines[($i + 1)..($lines.Count - 1)] }
-    [IO.File]::WriteAllLines($select, [string[]]$new)
+if (-not (Test-Path "$select.backup")) { Copy-Item $select "$select.backup" }
+# drop lines from an earlier run, then add ours again
+$ours = '^\s*(' + ($fighters -join '|') + ')\b|^\s*stages/SunsetShrine\.def'
+$out = New-Object System.Collections.Generic.List[string]
+$found = $false
+foreach ($line in [IO.File]::ReadAllLines($select)) {
+    if ($line -match $ours) { continue }
+    $out.Add($line)
+    if ($line -match '^\s*\[Characters\]') {
+        $found = $true
+        foreach ($name in $fighters) { $out.Add("$name, stages/SunsetShrine.def") }
+    }
+    if ($line -match '^\s*\[ExtraStages\]') { $out.Add('stages/SunsetShrine.def') }
 }
+if (-not $found) { throw 'select.def has no [Characters] section.' }
+[IO.File]::WriteAllLines($select, $out.ToArray())
 
 Write-Host ''
 Write-Host "Done. Start the game with: $($exe.FullName)"

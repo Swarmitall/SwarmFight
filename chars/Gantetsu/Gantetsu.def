@@ -1,0 +1,16 @@
+[Info]
+name = "Gantetsu"
+displayname = "Gantetsu"
+versiondate = 12,21,2026
+mugenversion = 1.1
+author = "SwarmFight"
+localcoord = 320, 240
+pal.defaults = 1
+
+[Files]
+cmd      = Gantetsu.cmd
+cns      = Gantetsu.cns
+st       = Gantetsu.cns
+stcommon = common1.cns
+sprite   = Gantetsu.sff
+anim     = Gantetsu.air
