@@ -23,6 +23,10 @@ Double-click `update.bat`. It downloads the newest version into this folder, add
 | Gantetsu | Slow and heavy hitting | Green |
 | Hayate | Fastest, lightest hits | Yellow |
 | Vorrak | Giant crystal boss with the most life | Teal |
+| Akagasa | Red samurai, hand-drawn sprites | Red |
+| Aoyoru | Blue samurai, hand-drawn sprites | Blue |
+
+Akagasa and Aoyoru use CC0 art by LuizMelo (see `art/CREDITS.md`).
 
 Stage: Sunset Shrine.
 
@@ -45,7 +49,7 @@ Combo to try: **A, Z, X, D** (press each as the last one hits).
 
 ## Editing
 
-The files are generated. Change `tools/roster.py` (colours and stats), `tools/make_fighters.py` (art, hitboxes), `tools/make_code.py` (moves) or `tools/make_stage.py`, then run the `make_` scripts with Python 3 (the art scripts need Pillow).
+The files are generated. Change `tools/roster.py` (colours and stats), `tools/make_fighters.py` (art, hitboxes), `tools/make_sprite_fighters.py` (the PNG fighters), `tools/make_code.py` (moves) or `tools/make_stage.py`, then run the `make_` scripts with Python 3 (the art scripts need Pillow).
 
 ## Status
 

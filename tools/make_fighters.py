@@ -432,4 +432,5 @@ def build(who, cfg):
 
 if __name__ == "__main__":
     for name, cfg in ROSTER.items():
-        build(name, cfg)
+        if not cfg.get("sprites"):
+            build(name, cfg)

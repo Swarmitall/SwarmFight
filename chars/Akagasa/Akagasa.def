@@ -1,0 +1,16 @@
+[Info]
+name = "Akagasa"
+displayname = "Akagasa"
+versiondate = 12,21,2026
+mugenversion = 1.1
+author = "SwarmFight"
+localcoord = 320, 240
+pal.defaults = 1
+
+[Files]
+cmd      = Akagasa.cmd
+cns      = Akagasa.cns
+st       = Akagasa.cns
+stcommon = common1.cns
+sprite   = Akagasa.sff
+anim     = Akagasa.air

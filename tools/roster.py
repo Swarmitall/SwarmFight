@@ -22,4 +22,9 @@ ROSTER = {
         blast=4.2, super_hits=8, skin=[(82,76,104),(56,50,76)],
         colors=[(28,190,170),(130,255,228),(66,60,88),(42,38,60),(60,54,80),(40,36,56),
                 (96,88,122),(30,26,42),(20,180,170),(90,250,220),(225,255,248),(150,60,200)]),
+    # hand-drawn CC0 sprites (see art/CREDITS.md), built by make_sprite_fighters.py
+    "Akagasa": dict(sprites=True, flip=False, axis=(99, 122), scale=1.0, life=1000, power=1.05, speed=1.05,
+        blast=5.5, super_hits=5, fx=[(200,30,60),(255,110,110),(255,235,230)]),
+    "Aoyoru": dict(sprites=True, flip=True, axis=(102, 128), scale=1.0, life=950, power=0.95, speed=1.2,
+        blast=6.5, super_hits=6, fx=[(50,80,210),(110,170,255),(230,245,255)]),
 }

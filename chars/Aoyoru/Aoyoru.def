@@ -1,0 +1,16 @@
+[Info]
+name = "Aoyoru"
+displayname = "Aoyoru"
+versiondate = 12,21,2026
+mugenversion = 1.1
+author = "SwarmFight"
+localcoord = 320, 240
+pal.defaults = 1
+
+[Files]
+cmd      = Aoyoru.cmd
+cns      = Aoyoru.cns
+st       = Aoyoru.cns
+stcommon = common1.cns
+sprite   = Aoyoru.sff
+anim     = Aoyoru.air
